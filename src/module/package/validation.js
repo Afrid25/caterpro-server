@@ -79,4 +79,14 @@ const PRICE_ORDER_ERROR = { path: ['maxPrice'], message: 'The highest price is b
 
 export const listPackagesSchema = z.strictObject(listFields).refine(hasPriceOrder, PRICE_ORDER_ERROR)
 
+export const allPackagesSchema = z
+  .strictObject({
+    ...listFields,
+    managerId: idField.optional(),
+    visibility: z.enum(['public', 'hidden', 'archived']).optional(),
+  })
+  .refine(hasPriceOrder, PRICE_ORDER_ERROR)
+
+export const visibilitySchema = z.strictObject({ isHidden: z.boolean('Choose hidden or visible.') })
+
 export const myPackagesSchema = z.strictObject({ search: searchField, ...paginationFields })
