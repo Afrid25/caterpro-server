@@ -4,6 +4,7 @@ import { pingDB } from './config/db.js'
 import { env } from './config/env.js'
 import { databaseMiddleware } from './middleware/databaseMiddleware.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
+import { assistantRouter } from './module/assistant/route.js'
 import { bookingRouter } from './module/booking/route.js'
 import { categoryRouter } from './module/category/route.js'
 import { managerRouter } from './module/manager/route.js'
@@ -43,6 +44,7 @@ app.use('/api/reviews', reviewRouter)
 app.use('/api/notifications', notificationRouter)
 app.use('/api/stats', statsRouter)
 app.use('/api/wishlist', wishlistRouter)
+app.use('/api/assistant', assistantRouter)
 
 app.use(notFoundHandler)
 app.use(errorHandler)
