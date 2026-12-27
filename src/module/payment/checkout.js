@@ -6,13 +6,12 @@ import { AppError } from '../../utils/AppError.js'
 import { getDhakaDate } from '../../utils/dates.js'
 import { Booking, UNPAID_STATUSES } from '../booking/model.js'
 import { bookingNotFound } from '../booking/service.js'
-import { Payment } from './model.js'
+import { MINOR_UNITS, Payment } from './model.js'
 import { failPayment } from './service.js'
+import { applySession } from './settle.js'
 import { retrieveSession } from './stripeSession.js'
 
 const DUPLICATE_KEY_CODE = 11000
-/** Stripe takes the amount in poisha. */
-const MINOR_UNITS = 100
 
 function notPayable() {
   return new AppError(409, 'NOT_PAYABLE', 'This booking cannot be paid now. Reload the page to see its state.')
@@ -113,9 +112,9 @@ export async function startCheckout(bookingId, customer, { isRetry = false } = {
 
   const session = await retrieveSession(payment.stripeSessionId)
   if (session.status === 'open') return { url: session.url }
-  if (session.status === 'expired' && !isRetry) {
-    await failPayment(payment, 'session_expired')
-    return startCheckout(bookingId, customer, { isRetry: true })
-  }
+
+  const { status } = await applySession(session, payment)
+  if (status === 'paid') return { alreadyPaid: true, bookingId: booking._id.toString() }
+  if (status === 'failed' && !isRetry) return startCheckout(bookingId, customer, { isRetry: true })
   throw new AppError(409, 'PAYMENT_PROCESSING', 'Your payment is still being processed. Please check again soon.')
 }

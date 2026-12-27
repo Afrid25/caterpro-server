@@ -4,6 +4,8 @@ import { PAYMENT_STATUSES } from '../booking/model.js'
 const { ObjectId } = mongoose.Schema.Types
 
 export const CURRENCY = 'bdt'
+/** Stripe counts in poisha, we count in taka. */
+export const MINOR_UNITS = 100
 
 // One record per attempt to pay a booking.
 const paymentSchema = new mongoose.Schema({
