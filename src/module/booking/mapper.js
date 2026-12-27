@@ -52,6 +52,10 @@ function toMenuItem({ _id, name, description, foodCategory, image }) {
   return { id: _id.toString(), name, description, foodCategory, image: image ?? null }
 }
 
+function toIssue({ _id, message, status, note, createdAt, resolvedAt }) {
+  return { id: _id.toString(), message, status, note, createdAt, resolvedAt: resolvedAt ?? null }
+}
+
 // Only the customer and the manager of a booking can change its state.
 function toHistoryEntry({ status, at, by }, booking) {
   return { status, at, by: by.equals(booking.customer) ? 'customer' : 'manager' }
@@ -75,16 +79,21 @@ export async function toBookingRows(bookings) {
 /** Rows for the admin list. These fields never reach a customer or a manager. */
 export async function toAdminRows(bookings) {
   const rows = await toBookingRows(bookings)
-  return rows.map((row, index) => ({ ...row, isFraudulent: bookings[index].isFraudulent ?? false }))
+  return rows.map((row, index) => ({
+    ...row,
+    isFraudulent: bookings[index].isFraudulent,
+    openIssueCount: bookings[index].issues.filter(({ status }) => status === 'open').length,
+  }))
 }
 
-/** One booking with its menu and history. */
+/** One booking with its menu, history and issues. */
 async function toBooking(booking) {
   const [row] = await toBookingRows([booking])
   return {
     ...row,
     package: { ...row.package, menuItems: booking.packageSnapshot.menuItems.map(toMenuItem) },
     statusHistory: booking.statusHistory.map((entry) => toHistoryEntry(entry, booking)),
+    issues: booking.issues.map(toIssue),
     // TODO S08.1: the newest payment.
     payment: null,
   }
@@ -109,7 +118,7 @@ async function toManagerExtras({ status, manager, eventDate }) {
 }
 
 function toAdminExtras({ isFraudulent, fraudNote }) {
-  return { isFraudulent: isFraudulent ?? false, fraudNote: fraudNote ?? '' }
+  return { isFraudulent, fraudNote }
 }
 
 const EXTRAS = { customer: toCustomerExtras, manager: toManagerExtras, admin: toAdminExtras }

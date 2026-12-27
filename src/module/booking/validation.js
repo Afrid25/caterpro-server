@@ -56,3 +56,15 @@ export const allBookingsSchema = z.strictObject({
 })
 
 export const rejectBookingSchema = z.strictObject({ reason: textField('reason', 5, 300) })
+
+export const issueSchema = z.strictObject({ message: textField('message', 10, 1000) })
+
+export const issueParamsSchema = z.object({ id: idField, issueId: idField })
+
+export const resolveIssueSchema = z.strictObject({ note: textField('note', 5, 500) })
+
+// Setting the flag needs a reason. Taking it away does not.
+export const fraudSchema = z.discriminatedUnion('isFraudulent', [
+  z.strictObject({ isFraudulent: z.literal(true), note: textField('note', 5, 500) }),
+  z.strictObject({ isFraudulent: z.literal(false), note: z.string().trim().max(500, 'Use at most 500 characters.').default('') }),
+])

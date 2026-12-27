@@ -34,6 +34,14 @@ const historySchema = new mongoose.Schema({
   by: { type: ObjectId, required: true },
 }, { _id: false })
 
+const issueSchema = new mongoose.Schema({
+  message: { type: String, required: true },
+  status: { type: String, enum: ['open', 'resolved'], default: 'open' },
+  note: { type: String, default: '' },
+  createdAt: { type: Date, required: true },
+  resolvedAt: Date,
+})
+
 const bookingSchema = new mongoose.Schema({
   // Made by the form. The unique index below turns a double click into one booking.
   requestId: { type: String, required: true },
@@ -54,6 +62,10 @@ const bookingSchema = new mongoose.Schema({
   paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: 'pending' },
   rejectionReason: String,
   statusHistory: { type: [historySchema], required: true },
+  issues: [issueSchema],
+  // A label for admins. It changes neither the state nor the payment.
+  isFraudulent: { type: Boolean, default: false },
+  fraudNote: { type: String, default: '' },
 }, { timestamps: true })
 
 bookingSchema.index({ customer: 1, requestId: 1 }, { unique: true })

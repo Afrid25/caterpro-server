@@ -5,20 +5,27 @@ import { verifyToken } from '../../middleware/verifyToken.js'
 import {
   accept,
   cancel,
+  flagFraud,
   getBooking,
   listAllBookings,
   listManagedBookings,
   listMyBookings,
   reject,
+  reportIssue,
   requestBooking,
+  resolve,
 } from './controller.js'
 import {
   allBookingsSchema,
   bookingParamsSchema,
   createBookingSchema,
+  fraudSchema,
+  issueParamsSchema,
+  issueSchema,
   managedBookingsSchema,
   myBookingsSchema,
   rejectBookingSchema,
+  resolveIssueSchema,
 } from './validation.js'
 
 const customerOnly = verifyRole('customer')
@@ -44,4 +51,23 @@ bookingRouter.patch(
   managerOnly,
   validate({ params: bookingParamsSchema, body: rejectBookingSchema }),
   reject,
+)
+
+bookingRouter.post(
+  '/:id/issues',
+  customerOnly,
+  validate({ params: bookingParamsSchema, body: issueSchema }),
+  reportIssue,
+)
+bookingRouter.patch(
+  '/:id/issues/:issueId/resolve',
+  adminOnly,
+  validate({ params: issueParamsSchema, body: resolveIssueSchema }),
+  resolve,
+)
+bookingRouter.patch(
+  '/:id/fraud',
+  adminOnly,
+  validate({ params: bookingParamsSchema, body: fraudSchema }),
+  flagFraud,
 )
