@@ -2,6 +2,8 @@ import { byId } from '../../utils/byId.js'
 import { ManagerProfile } from '../manager/model.js'
 import { toPaymentSummary } from '../payment/mapper.js'
 import { Payment } from '../payment/model.js'
+import { toReview } from '../review/mapper.js'
+import { Review } from '../review/model.js'
 import { User } from '../user/model.js'
 import { ACTIVE_STATUSES, Booking, UNPAID_STATUSES } from './model.js'
 
@@ -88,11 +90,12 @@ export async function toAdminRows(bookings) {
   }))
 }
 
-/** One booking with its menu, history, issues and newest payment. */
+/** One booking with its menu, history, issues, newest payment and review. */
 async function toBooking(booking) {
-  const [[row], payment] = await Promise.all([
+  const [[row], payment, review] = await Promise.all([
     toBookingRows([booking]),
     Payment.findOne({ booking: booking._id }).sort({ createdAt: -1, _id: -1 }).lean(),
+    Review.findOne({ booking: booking._id }).lean(),
   ])
   return {
     ...row,
@@ -100,17 +103,16 @@ async function toBooking(booking) {
     statusHistory: booking.statusHistory.map((entry) => toHistoryEntry(entry, booking)),
     issues: booking.issues.map(toIssue),
     payment: payment && toPaymentSummary(payment),
+    review: review && toReview(review),
   }
 }
 
-function toCustomerExtras({ status, paymentStatus }) {
+function toCustomerExtras({ status, paymentStatus }, { review }) {
   const isCompleted = status === 'completed'
   return {
     canCancel: status === 'pending',
     canPay: isCompleted && UNPAID_STATUSES.includes(paymentStatus),
-    canReview: isCompleted && paymentStatus === 'paid',
-    // TODO S09.1: the review of this booking, and no second one.
-    review: null,
+    canReview: isCompleted && paymentStatus === 'paid' && !review,
   }
 }
 
@@ -129,6 +131,6 @@ const EXTRAS = { customer: toCustomerExtras, manager: toManagerExtras, admin: to
 
 /** The whole booking for one reader. Buttons follow these flags, so every screen agrees. */
 export async function toBookingFor(role, booking) {
-  const [view, extras] = await Promise.all([toBooking(booking), EXTRAS[role](booking)])
-  return { ...view, ...extras }
+  const view = await toBooking(booking)
+  return { ...view, ...await EXTRAS[role](booking, view) }
 }
