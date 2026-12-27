@@ -71,6 +71,7 @@ function toSessionRequest(payment, booking) {
     mode: 'payment',
     // A filter on the methods that are switched on in the Stripe Dashboard, so cards must be on there.
     allowed_payment_method_types: ['card'],
+    wallet_options: { link: { display: 'never' } },
     // Stripe would offer to pay in the currency of the card. The price stays in taka.
     adaptive_pricing: { enabled: false },
     // One line with the full total, so nothing is rounded.
