@@ -1,4 +1,6 @@
+import { AppError } from '../../utils/AppError.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
+import { User } from './model.js'
 
 function toUser(user) {
   return {
@@ -16,4 +18,15 @@ function toUser(user) {
 
 export function getMe(req, res) {
   sendSuccess(res, toUser(req.user))
+}
+
+export async function updateMe(req, res) {
+  const user = await User.findByIdAndUpdate(
+    req.user._id,
+    { $set: req.valid.body },
+    { returnDocument: 'after' },
+  ).lean()
+  if (!user) throw new AppError(404, 'NOT_FOUND', 'This user does not exist.')
+
+  sendSuccess(res, toUser(user))
 }
