@@ -42,6 +42,7 @@ export const myBookingsSchema = z.strictObject({
 
 export const managedBookingsSchema = z.strictObject({
   status: statusList,
+  paymentStatus: paymentFilter,
   search: searchField,
   sort: z.enum(Object.keys(SORTS)).default('newest'),
   ...paginationFields,

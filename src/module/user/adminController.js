@@ -8,6 +8,7 @@ import { Booking } from '../booking/model.js'
 import { findRecentBookings } from '../booking/queries.js'
 import { makeManager, requireFreeCustomer } from '../manager/makeManager.js'
 import { ManagerProfile } from '../manager/model.js'
+import { getRevenue } from '../payment/queries.js'
 import { toUser } from './controller.js'
 import { User } from './model.js'
 
@@ -35,12 +36,12 @@ export async function getUser(req, res) {
   const user = await User.findById(req.valid.params.id).lean()
   if (!user) throw new AppError(404, 'NOT_FOUND', 'This user does not exist.')
 
-  const [bookingCount, bookings] = await Promise.all([
+  const [bookingCount, bookings, { totalRevenue: totalPaid }] = await Promise.all([
     Booking.countDocuments({ customer: user._id }),
     findRecentBookings({ customer: user._id }, RECENT_BOOKING_COUNT),
+    getRevenue({ customer: user._id }),
   ])
-  // TODO S08.1: the sum of the paid payments.
-  sendSuccess(res, { ...toUser(user), bookingCount, totalPaid: 0, recentBookings: await toBookingRows(bookings) })
+  sendSuccess(res, { ...toUser(user), bookingCount, totalPaid, recentBookings: await toBookingRows(bookings) })
 }
 
 async function promoteToManager(user, { businessName, contactNumber }) {
