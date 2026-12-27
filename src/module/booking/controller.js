@@ -1,4 +1,5 @@
 import { sendSuccess } from '../../utils/sendSuccess.js'
+import { refreshBookingPayment } from '../payment/recheck.js'
 import { openIssue, resolveIssue, setFraudFlag } from './adminMarks.js'
 import { acceptBooking, cancelBooking, progressBooking, rejectBooking } from './changeStatus.js'
 import { toAdminRows, toBookingFor, toBookingRows } from './mapper.js'
@@ -42,7 +43,7 @@ export async function listAllBookings(req, res) {
 export async function getBooking(req, res) {
   const booking = await Booking.findOne({ ...readerFilter(req.user), _id: req.valid.params.id }).lean()
   if (!booking) throw bookingNotFound()
-  sendSuccess(res, await toBookingFor(req.user.role, booking))
+  sendSuccess(res, await toBookingFor(req.user.role, await refreshBookingPayment(booking)))
 }
 
 export async function cancel(req, res) {

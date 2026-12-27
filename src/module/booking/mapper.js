@@ -1,5 +1,7 @@
 import { byId } from '../../utils/byId.js'
 import { ManagerProfile } from '../manager/model.js'
+import { toPaymentSummary } from '../payment/mapper.js'
+import { Payment } from '../payment/model.js'
 import { User } from '../user/model.js'
 import { ACTIVE_STATUSES, Booking, UNPAID_STATUSES } from './model.js'
 
@@ -86,16 +88,18 @@ export async function toAdminRows(bookings) {
   }))
 }
 
-/** One booking with its menu, history and issues. */
+/** One booking with its menu, history, issues and newest payment. */
 async function toBooking(booking) {
-  const [row] = await toBookingRows([booking])
+  const [[row], payment] = await Promise.all([
+    toBookingRows([booking]),
+    Payment.findOne({ booking: booking._id }).sort({ createdAt: -1, _id: -1 }).lean(),
+  ])
   return {
     ...row,
     package: { ...row.package, menuItems: booking.packageSnapshot.menuItems.map(toMenuItem) },
     statusHistory: booking.statusHistory.map((entry) => toHistoryEntry(entry, booking)),
     issues: booking.issues.map(toIssue),
-    // TODO S08.1: the newest payment.
-    payment: null,
+    payment: payment && toPaymentSummary(payment),
   }
 }
 
