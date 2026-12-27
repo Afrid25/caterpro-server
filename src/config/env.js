@@ -1,6 +1,6 @@
 import 'dotenv/config'
 
-const REQUIRED_NAMES = ['CLIENT_URL', 'MONGODB_URI']
+const REQUIRED_NAMES = ['CLIENT_URL', 'MONGODB_URI', 'IMGBB_API_KEY']
 const DEFAULT_PORT = 5000
 
 const missingNames = REQUIRED_NAMES.filter((name) => !process.env[name]?.trim())
@@ -14,4 +14,5 @@ export const env = Object.freeze({
   PORT: process.env.PORT || DEFAULT_PORT,
   CLIENT_URL: process.env.CLIENT_URL,
   MONGODB_URI: process.env.MONGODB_URI,
+  IMGBB_API_KEY: process.env.IMGBB_API_KEY,
 })

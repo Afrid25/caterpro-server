@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
+import { uploadImage } from '../../utils/uploadImage.js'
 import { User } from './model.js'
 
 function toUser(user) {
@@ -29,4 +30,8 @@ export async function updateMe(req, res) {
   if (!user) throw new AppError(404, 'NOT_FOUND', 'This user does not exist.')
 
   sendSuccess(res, toUser(user))
+}
+
+export async function uploadMyImage(req, res) {
+  sendSuccess(res, { url: await uploadImage(req.body) }, { status: 201 })
 }
