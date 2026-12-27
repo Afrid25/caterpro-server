@@ -1,11 +1,9 @@
 import app from './src/app.js'
+import { env } from './src/config/env.js'
 
-const DEFAULT_PORT = 5000
-const port = process.env.PORT || DEFAULT_PORT
-
-app.listen(port, (error) => {
+app.listen(env.PORT, (error) => {
   if (error) throw error
-  console.log(`CaterPro API is running on port ${port}`)
+  console.log(`CaterPro API is running on port ${env.PORT}`)
 })
 
 export default app
