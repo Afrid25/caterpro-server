@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { idField, searchField, textField } from '../../utils/fields.js'
 import { paginationFields } from '../../utils/pagination.js'
 import { BOOKING_STATUSES, EVENT_TYPES, PAYMENT_STATUSES } from './model.js'
+import { SORTS } from './queries.js'
 
 const MAX_GUESTS = 10_000
 
@@ -41,6 +42,7 @@ export const myBookingsSchema = z.strictObject({
 export const managedBookingsSchema = z.strictObject({
   status: statusList,
   search: searchField,
+  sort: z.enum(Object.keys(SORTS)).default('newest'),
   ...paginationFields,
 })
 

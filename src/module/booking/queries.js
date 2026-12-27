@@ -7,6 +7,13 @@ import { Booking, UNPAID_STATUSES } from './model.js'
 const NEWEST_FIRST = { createdAt: -1, _id: -1 }
 const HAS_OPEN_ISSUE = { $elemMatch: { status: 'open' } }
 
+/** `_id` breaks ties, so no row repeats or vanishes between pages. Event dates are text that sorts by day. */
+export const SORTS = {
+  newest: NEWEST_FIRST,
+  date_asc: { eventDate: 1, _id: 1 },
+  date_desc: { eventDate: -1, _id: -1 },
+}
+
 /** The bookings that this user may read. An admin reads all. */
 export function readerFilter({ role, _id }) {
   if (role === 'admin') return {}
@@ -40,11 +47,11 @@ function customerSearch(search, fields) {
 }
 
 /** One page of bookings, and the total after the filters. `searchFields` are fields of the customer. */
-export async function findBookings(filter, { search, searchFields, page, limit }) {
+export async function findBookings(filter, { search, searchFields, sort = NEWEST_FIRST, page, limit }) {
   const [{ rows, count }] = await Booking.aggregate([
     { $match: filter },
     ...customerSearch(search, searchFields),
-    { $sort: NEWEST_FIRST },
+    { $sort: sort },
     { $facet: {
       rows: [{ $skip: getSkip({ page, limit }) }, { $limit: limit }],
       count: [{ $count: 'total' }],

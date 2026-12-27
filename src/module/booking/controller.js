@@ -3,7 +3,7 @@ import { openIssue, resolveIssue, setFraudFlag } from './adminMarks.js'
 import { acceptBooking, cancelBooking, rejectBooking } from './changeStatus.js'
 import { toAdminRows, toBookingFor, toBookingRows } from './mapper.js'
 import { Booking } from './model.js'
-import { buildFilter, findBookings, readerFilter } from './queries.js'
+import { buildFilter, findBookings, readerFilter, SORTS } from './queries.js'
 import { bookingNotFound, createBooking } from './service.js'
 
 export async function requestBooking(req, res) {
@@ -18,10 +18,14 @@ export async function listMyBookings(req, res) {
   sendSuccess(res, await toBookingRows(bookings), { meta })
 }
 
+// Events are bookings too: the event tabs ask for their states, sorted by event date.
 export async function listManagedBookings(req, res) {
-  const { search, page, limit, ...filters } = req.valid.query
+  const { search, sort, page, limit, ...filters } = req.valid.query
   const filter = { ...buildFilter(filters), ...readerFilter(req.user) }
-  const { bookings, meta } = await findBookings(filter, { search, searchFields: ['name'], page, limit })
+  const { bookings, meta } = await findBookings(
+    filter,
+    { search, searchFields: ['name'], sort: SORTS[sort], page, limit },
+  )
   sendSuccess(res, await toBookingRows(bookings), { meta })
 }
 
