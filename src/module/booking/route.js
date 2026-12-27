@@ -10,6 +10,7 @@ import {
   getBooking,
   listAllBookings,
   listManagedBookings,
+  listMonthEvents,
   listMyBookings,
   progress,
   reject,
@@ -20,6 +21,7 @@ import {
 import {
   allBookingsSchema,
   bookingParamsSchema,
+  calendarSchema,
   createBookingSchema,
   fraudSchema,
   issueParamsSchema,
@@ -44,6 +46,7 @@ bookingRouter.post('/', customerOnly, validate({ body: createBookingSchema }), r
 // The fixed paths stay above /:id, or Express would read `mine` as an id.
 bookingRouter.get('/mine', customerOnly, validate({ query: myBookingsSchema }), listMyBookings)
 bookingRouter.get('/managed', managerOnly, validate({ query: managedBookingsSchema }), listManagedBookings)
+bookingRouter.get('/calendar', managerOnly, validate({ query: calendarSchema }), listMonthEvents)
 bookingRouter.get('/all', adminOnly, validate({ query: allBookingsSchema }), listAllBookings)
 
 bookingRouter.get('/:id', verifyRole(), validate({ params: bookingParamsSchema }), getBooking)

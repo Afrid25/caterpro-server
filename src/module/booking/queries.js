@@ -2,7 +2,7 @@ import mongoose from 'mongoose'
 import { escapeRegex } from '../../utils/escapeRegex.js'
 import { buildMeta, getSkip } from '../../utils/pagination.js'
 import { User } from '../user/model.js'
-import { Booking, UNPAID_STATUSES } from './model.js'
+import { ACCEPTED_STATUSES, Booking, UNPAID_STATUSES } from './model.js'
 
 const NEWEST_FIRST = { createdAt: -1, _id: -1 }
 const HAS_OPEN_ISSUE = { $elemMatch: { status: 'open' } }
@@ -58,6 +58,15 @@ export async function findBookings(filter, { search, searchFields, sort = NEWEST
     } },
   ])
   return { bookings: rows, meta: buildMeta({ page, limit }, count[0]?.total ?? 0) }
+}
+
+/** The events of one manager in a YYYY-MM month. Dates are text, so `-31` ends every month. */
+export function findMonthEvents(manager, month) {
+  return Booking.find({
+    manager,
+    status: { $in: ACCEPTED_STATUSES },
+    eventDate: { $gte: `${month}-01`, $lte: `${month}-31` },
+  }).sort(SORTS.date_asc).lean()
 }
 
 export function findRecentBookings(filter, count) {

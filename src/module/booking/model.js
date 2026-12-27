@@ -7,6 +7,8 @@ export const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded']
 export const ACTIVE_STATUSES = ['confirmed', 'preparation', 'in_progress']
 /** Not finished yet. A booking in any other state can never change again. */
 export const OPEN_STATUSES = ['pending', ...ACTIVE_STATUSES]
+/** Accepted by the manager, finished or not. */
+export const ACCEPTED_STATUSES = [...ACTIVE_STATUSES, 'completed']
 export const CLOSED_STATUSES = ['rejected', 'cancelled']
 export const BOOKING_STATUSES = [...OPEN_STATUSES, 'completed', ...CLOSED_STATUSES]
 

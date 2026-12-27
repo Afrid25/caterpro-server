@@ -13,9 +13,9 @@ import { refreshBookingPayment } from '../payment/recheck.js'
 import { openIssue, resolveIssue, setFraudFlag } from './adminMarks.js'
 import { acceptBooking, cancelBooking, progressBooking, rejectBooking } from './changeStatus.js'
 import { toAdminRows, toBookingFor, toBookingRows } from './mapper.js'
-import { Booking } from './model.js'
-import { createBookingPdf, getBookingNumber, PDF_STATUSES } from './pdf.js'
-import { buildFilter, findBookings, readerFilter, SORTS } from './queries.js'
+import { ACCEPTED_STATUSES, Booking } from './model.js'
+import { createBookingPdf, getBookingNumber } from './pdf.js'
+import { buildFilter, findBookings, findMonthEvents, readerFilter, SORTS } from './queries.js'
 import { bookingNotFound, createBooking } from './service.js'
 
 export async function requestBooking(req, res) {
@@ -42,6 +42,11 @@ export async function listManagedBookings(req, res) {
   sendSuccess(res, await toBookingRows(bookings), { meta })
 }
 
+export async function listMonthEvents(req, res) {
+  const events = await findMonthEvents(req.user._id, req.valid.query.month)
+  sendSuccess(res, await toBookingRows(events))
+}
+
 export async function listAllBookings(req, res) {
   const { search, page, limit, ...filters } = req.valid.query
   const { bookings, meta } = await findBookings(
@@ -65,7 +70,7 @@ export async function getBooking(req, res) {
 
 export async function downloadPdf(req, res) {
   const booking = await findForReader(req)
-  if (!PDF_STATUSES.includes(booking.status)) {
+  if (!ACCEPTED_STATUSES.includes(booking.status)) {
     throw new AppError(409, 'PDF_NOT_READY', 'The document is ready after the caterer accepts the booking.')
   }
   const view = await toBookingFor(req.user.role, booking)

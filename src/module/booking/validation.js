@@ -48,6 +48,10 @@ export const managedBookingsSchema = z.strictObject({
   ...paginationFields,
 })
 
+export const calendarSchema = z.strictObject({
+  month: z.string('Choose a month.').regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, 'Choose a month.'),
+})
+
 export const allBookingsSchema = z.strictObject({
   status: statusList,
   paymentStatus: paymentFilter,

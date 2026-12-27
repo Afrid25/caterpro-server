@@ -17,9 +17,6 @@ const LOGO_WIDTH = 110
 const LABEL_WIDTH = 130
 const COLORS = { text: '#1f2328', muted: '#5f6670', line: '#d9dce1' }
 
-/** The states in which the caterer has accepted the booking. */
-export const PDF_STATUSES = ['confirmed', 'preparation', 'in_progress', 'completed']
-
 const STATUS_LABELS = {
   confirmed: 'Confirmed',
   preparation: 'Preparation',
