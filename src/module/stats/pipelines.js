@@ -1,5 +1,6 @@
 import { getDhakaMonths, getDhakaMonthStart } from '../../utils/dates.js'
 import { Booking, BOOKING_STATUSES, CLOSED_STATUSES } from '../booking/model.js'
+import { ManagerProfile } from '../manager/model.js'
 import { Package } from '../package/model.js'
 import { Payment } from '../payment/model.js'
 
@@ -52,5 +53,17 @@ export function getPopularPackages(reader) {
     { $lookup: { from: Package.collection.name, localField: '_id', foreignField: '_id', as: 'item' } },
     { $unwind: '$item' },
     { $project: { _id: 0, id: '$_id', name: '$item.name', count: 1 } },
+  ])
+}
+
+/** The managers with the most bookings in any state: `[{ id, businessName, count }]`. */
+export function getBookingsPerManager() {
+  return Booking.aggregate([
+    { $group: { _id: '$manager', count: { $sum: 1 } } },
+    { $sort: { count: -1, _id: 1 } },
+    { $limit: TOP_COUNT },
+    { $lookup: { from: ManagerProfile.collection.name, localField: '_id', foreignField: 'user', as: 'profile' } },
+    { $unwind: '$profile' },
+    { $project: { _id: 0, id: '$_id', businessName: '$profile.businessName', count: 1 } },
   ])
 }
