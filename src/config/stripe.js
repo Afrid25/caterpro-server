@@ -20,9 +20,9 @@ export const stripe = new Stripe(readTestKey(env.STRIPE_SECRET_KEY), {
   maxNetworkRetries: 1,
 })
 
-/** Stripe read the request and said no. Sending it again gives the same answer. */
+/** Stripe read the request and said no. A 409 only means that the same request is still running. */
 export function isRefusedByStripe(error) {
-  return error instanceof Stripe.errors.StripeInvalidRequestError
+  return error instanceof Stripe.errors.StripeInvalidRequestError && error.statusCode === 400
 }
 
 /** Any other failure says nothing about the payment, so the caller must change nothing. */
