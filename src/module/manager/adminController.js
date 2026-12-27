@@ -2,6 +2,9 @@ import { AppError } from '../../utils/AppError.js'
 import { escapeRegex } from '../../utils/escapeRegex.js'
 import { buildMeta, getSkip } from '../../utils/pagination.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
+import { Package } from '../package/model.js'
+import { NEWEST_FIRST } from '../package/queries.js'
+import { toManagedPackages } from '../package/view.js'
 import { toUser } from '../user/controller.js'
 import { User } from '../user/model.js'
 import { toProfile } from './controller.js'
@@ -16,9 +19,22 @@ function buildUserFilter({ isActive, search }) {
   }
 }
 
-// TODO S05.1 and S06.1: count packages and bookings with a $lookup in this pipeline.
-function toListRow({ user, ...profile }) {
-  return { ...toProfile({ ...profile, user: user._id }), user: toUser(user), packageCount: 0, bookingCount: 0 }
+async function countPackagesByManager(managerIds) {
+  const rows = await Package.aggregate([
+    { $match: { manager: { $in: managerIds }, isArchived: false } },
+    { $group: { _id: '$manager', count: { $sum: 1 } } },
+  ])
+  return new Map(rows.map(({ _id, count }) => [_id.toString(), count]))
+}
+
+// TODO S06.1: count the bookings too.
+function toListRow({ user, ...profile }, packageCounts) {
+  return {
+    ...toProfile({ ...profile, user: user._id }),
+    user: toUser(user),
+    packageCount: packageCounts.get(user._id.toString()) ?? 0,
+    bookingCount: 0,
+  }
 }
 
 export async function listManagers(req, res) {
@@ -36,7 +52,8 @@ export async function listManagers(req, res) {
     } },
   ])
 
-  sendSuccess(res, result.rows.map(toListRow), {
+  const packageCounts = await countPackagesByManager(result.rows.map(({ user }) => user._id))
+  sendSuccess(res, result.rows.map((row) => toListRow(row, packageCounts)), {
     meta: buildMeta({ page, limit }, result.count[0]?.total ?? 0),
   })
 }
@@ -49,8 +66,15 @@ export async function getManager(req, res) {
   ])
   if (!profile || !user) throw new AppError(404, 'NOT_FOUND', 'This manager does not exist.')
 
-  // TODO S05.1 and S06.1: real packages and bookings.
-  sendSuccess(res, { ...toProfile(profile), user: toUser(user), openBookingCount: 0, packages: [], recentBookings: [] })
+  const packages = await Package.find({ manager: userId, isArchived: false }).sort(NEWEST_FIRST).lean()
+  // TODO S06.1: real bookings.
+  sendSuccess(res, {
+    ...toProfile(profile),
+    user: toUser(user),
+    openBookingCount: 0,
+    packages: await toManagedPackages(packages),
+    recentBookings: [],
+  })
 }
 
 export async function addManager(req, res) {

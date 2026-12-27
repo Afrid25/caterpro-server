@@ -6,6 +6,7 @@ import { databaseMiddleware } from './middleware/databaseMiddleware.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import { categoryRouter } from './module/category/route.js'
 import { managerRouter } from './module/manager/route.js'
+import { packageRouter } from './module/package/route.js'
 import { userRouter } from './module/user/route.js'
 import { sendSuccess } from './utils/sendSuccess.js'
 
@@ -29,6 +30,7 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/users', userRouter)
 app.use('/api/managers', managerRouter)
 app.use('/api/categories', categoryRouter)
+app.use('/api/packages', packageRouter)
 
 app.use(notFoundHandler)
 app.use(errorHandler)
