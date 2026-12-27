@@ -4,6 +4,7 @@ import { pingDB } from './config/db.js'
 import { env } from './config/env.js'
 import { databaseMiddleware } from './middleware/databaseMiddleware.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
+import { userRouter } from './module/user/route.js'
 import { sendSuccess } from './utils/sendSuccess.js'
 
 const app = express()
@@ -22,6 +23,8 @@ app.get('/api/health', async (req, res) => {
   await pingDB()
   sendSuccess(res, { status: 'ok' })
 })
+
+app.use('/api/users', userRouter)
 
 app.use(notFoundHandler)
 app.use(errorHandler)
