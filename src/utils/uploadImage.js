@@ -1,7 +1,9 @@
-import { env } from '../config/env.js'
+import { UPLOAD_AUTHORIZATION, UPLOAD_URL } from '../config/cloudinary.js'
 import { AppError } from './AppError.js'
 
-const IMGBB_URL = 'https://api.imgbb.com/1/upload'
+const FOLDER = 'caterpro'
+// Larger photos are made smaller before they are saved. Smaller ones keep their size.
+const STORED_SIZE = 'c_limit,h_1600,w_1600'
 const UPLOAD_TIMEOUT_MS = 20_000
 
 // The first bytes of a file show its real type. The name and Content-Type can lie.
@@ -20,29 +22,30 @@ function toUploadError(cause) {
   return error
 }
 
-// The key goes in the form, not in the address, so it cannot appear in a log.
-async function sendToImgbb(file, type) {
+async function sendToCloudinary(file, type) {
   const form = new FormData()
-  form.set('key', env.IMGBB_API_KEY)
-  form.set('image', new Blob([file], { type }), 'photo')
+  form.set('file', new Blob([file], { type }), 'photo')
+  form.set('folder', FOLDER)
+  form.set('transformation', STORED_SIZE)
 
-  const response = await fetch(IMGBB_URL, {
+  const response = await fetch(UPLOAD_URL, {
     method: 'POST',
+    headers: { Authorization: UPLOAD_AUTHORIZATION },
     body: form,
     signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
   })
   const answer = await response.json()
-  if (!response.ok || !answer?.data?.url) {
-    throw new Error(`ImgBB answered ${response.status}: ${answer?.error?.message ?? 'no message'}`)
+  if (!response.ok || !answer?.secure_url) {
+    throw new Error(`Cloudinary answered ${response.status}: ${answer?.error?.message ?? 'no message'}`)
   }
-  return answer.data.url
+  return answer.secure_url
 }
 
-/** Checks the real type of the file, saves it on ImgBB and gives its address. */
+/** Checks the real type of the file, saves it on Cloudinary and gives its address. */
 export async function uploadImage(file) {
   const signature = Buffer.isBuffer(file) && SIGNATURES.find(({ matches }) => matches(file))
   if (!signature) {
     throw new AppError(400, 'INVALID_IMAGE', 'This file is not a JPEG, PNG or WebP photo.')
   }
-  return sendToImgbb(file, signature.type).catch((cause) => { throw toUploadError(cause) })
+  return sendToCloudinary(file, signature.type).catch((cause) => { throw toUploadError(cause) })
 }

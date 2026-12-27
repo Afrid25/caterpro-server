@@ -1,8 +1,8 @@
 import mongoose from 'mongoose'
 import { z } from 'zod'
+import { IMAGE_URL_START } from '../config/cloudinary.js'
 
 const PHONE_PATTERN = /^(?:\+?88)?01[3-9]\d{8}$/
-const IMAGE_HOST = 'https://i.ibb.co/'
 const MAX_URL_LENGTH = 300
 const MAX_SEARCH_LENGTH = 60
 
@@ -24,7 +24,7 @@ export const phoneField = z
 export const imageField = z
   .url('Upload a photo first.')
   .max(MAX_URL_LENGTH, 'Upload a photo first.')
-  .refine((value) => value.startsWith(IMAGE_HOST), 'Upload a photo first.')
+  .refine((value) => value.startsWith(IMAGE_URL_START), 'Upload a photo first.')
 
 export const idField = z.string().refine((value) => mongoose.isObjectIdOrHexString(value))
 
