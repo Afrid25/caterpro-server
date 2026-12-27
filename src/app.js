@@ -4,6 +4,7 @@ import { pingDB } from './config/db.js'
 import { env } from './config/env.js'
 import { databaseMiddleware } from './middleware/databaseMiddleware.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
+import { securityHeaders } from './middleware/securityHeaders.js'
 import { assistantRouter } from './module/assistant/route.js'
 import { bookingRouter } from './module/booking/route.js'
 import { categoryRouter } from './module/category/route.js'
@@ -18,6 +19,9 @@ import { wishlistRouter } from './module/wishlist/route.js'
 import { sendSuccess } from './utils/sendSuccess.js'
 
 const app = express()
+
+app.disable('x-powered-by')
+app.use(securityHeaders)
 
 // The origin is an array on purpose. With a plain string, cors sends the header to every origin.
 app.use(cors({

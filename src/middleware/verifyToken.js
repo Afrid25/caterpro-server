@@ -43,6 +43,9 @@ async function readUserId(token) {
 }
 
 export async function verifyToken(req, res, next) {
+  // Every private answer passes here, also a refused one. No browser or proxy may keep it.
+  res.set('Cache-Control', 'private, no-store')
+
   const token = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1]
   if (!token) throw new AppError(401, 'NO_TOKEN', 'Please log in first.')
 

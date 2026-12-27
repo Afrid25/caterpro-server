@@ -78,8 +78,6 @@ export async function downloadPdf(req, res) {
   res.set({
     'Content-Type': 'application/pdf',
     'Content-Disposition': `attachment; filename="caterpro-booking-${getBookingNumber(view)}.pdf"`,
-    // It has a phone number in it, so no shared cache may keep it.
-    'Cache-Control': 'private, no-store',
   })
   res.send(file)
 }
