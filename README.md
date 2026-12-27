@@ -65,6 +65,8 @@ Fill in `.env` before the last command. The API runs on http://localhost:5000. T
 
 For a new live database, run `node scripts/build-indexes.js` once. In development the indexes are built at the start.
 
+To fill the site settings with the defaults of the client, run `node scripts/seed-settings.js ../caterpro-client/src/config/site.js`. It never changes saved settings.
+
 To make the first admin, register on the site and run `node scripts/make-admin.js <email>`.
 
 ### Environment variables
@@ -89,7 +91,7 @@ All routes start with `/api`. Every answer is `{ success, data, meta }` or `{ su
 | Method and route | Who |
 |---|---|
 | `GET /packages`, `/packages/featured`, `/packages/:id` | Public |
-| `GET /categories`, `/reviews`, `/reviews/latest` | Public |
+| `GET /categories`, `/reviews`, `/reviews/latest`, `/settings` | Public |
 | `GET, PATCH /users/me` | Any user |
 | `GET /users`, `PATCH /users/:id/role` | Admin |
 | `POST /managers/apply` | Customer |
@@ -97,6 +99,7 @@ All routes start with `/api`. Every answer is `{ success, data, meta }` or `{ su
 | `POST /packages` | Manager |
 | `PATCH, DELETE /packages/:id` | The owner or an admin |
 | `POST, PATCH, DELETE /categories` | Admin |
+| `PATCH /settings` | Admin |
 | `POST /bookings`, `GET /bookings/mine`, `PATCH /bookings/:id/cancel` | Customer |
 | `GET /bookings/managed`, `PATCH /bookings/:id/accept`, `/reject`, `/progress` | Manager |
 | `GET /bookings/all`, `PATCH /bookings/:id/fraud` | Admin |
