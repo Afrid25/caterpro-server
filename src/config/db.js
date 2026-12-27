@@ -18,6 +18,8 @@ export function connectDB() {
     .connect(env.MONGODB_URI, {
       serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS,
       maxPoolSize: MAX_POOL_SIZE,
+      // Not on every cold start of a live function: scripts/build-indexes.js does it once.
+      autoIndex: process.env.NODE_ENV !== 'production',
     })
     .then(() => mongoose.connection)
     .finally(() => { connecting = null })

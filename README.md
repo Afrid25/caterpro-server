@@ -63,6 +63,8 @@ npm run dev
 
 Fill in `.env` before the last command. The API runs on http://localhost:5000. The [client](https://github.com/Afrid25/caterpro-client) must run too, because it signs the tokens.
 
+For a new live database, run `node scripts/build-indexes.js` once. In development the indexes are built at the start.
+
 To make the first admin, register on the site and run `node scripts/make-admin.js <email>`.
 
 ### Environment variables
