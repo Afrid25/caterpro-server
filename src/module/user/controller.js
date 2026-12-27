@@ -3,7 +3,7 @@ import { sendSuccess } from '../../utils/sendSuccess.js'
 import { uploadImage } from '../../utils/uploadImage.js'
 import { User } from './model.js'
 
-function toUser(user) {
+export function toUser(user) {
   return {
     id: user._id.toString(),
     name: user.name,
