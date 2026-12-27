@@ -2,6 +2,7 @@ import { AppError } from '../../utils/AppError.js'
 import { escapeRegex } from '../../utils/escapeRegex.js'
 import { buildMeta, getSkip } from '../../utils/pagination.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
+import { countBookingsBy } from '../booking/countBookings.js'
 import { Package } from '../package/model.js'
 import { NEWEST_FIRST } from '../package/queries.js'
 import { toManagedPackages } from '../package/view.js'
@@ -27,13 +28,12 @@ async function countPackagesByManager(managerIds) {
   return new Map(rows.map(({ _id, count }) => [_id.toString(), count]))
 }
 
-// TODO S06.1: count the bookings too.
-function toListRow({ user, ...profile }, packageCounts) {
+function toListRow({ user, ...profile }, { packageCounts, bookingCounts }) {
   return {
     ...toProfile({ ...profile, user: user._id }),
     user: toUser(user),
     packageCount: packageCounts.get(user._id.toString()) ?? 0,
-    bookingCount: 0,
+    bookingCount: bookingCounts.get(user._id.toString()) ?? 0,
   }
 }
 
@@ -52,8 +52,12 @@ export async function listManagers(req, res) {
     } },
   ])
 
-  const packageCounts = await countPackagesByManager(result.rows.map(({ user }) => user._id))
-  sendSuccess(res, result.rows.map((row) => toListRow(row, packageCounts)), {
+  const managerIds = result.rows.map(({ user }) => user._id)
+  const [packageCounts, bookingCounts] = await Promise.all([
+    countPackagesByManager(managerIds),
+    countBookingsBy('manager', managerIds),
+  ])
+  sendSuccess(res, result.rows.map((row) => toListRow(row, { packageCounts, bookingCounts })), {
     meta: buildMeta({ page, limit }, result.count[0]?.total ?? 0),
   })
 }

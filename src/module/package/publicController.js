@@ -1,4 +1,5 @@
 import { sendSuccess } from '../../utils/sendSuccess.js'
+import { Booking, CLOSED_STATUSES } from '../booking/model.js'
 import { notFound } from './controller.js'
 import { Package } from './model.js'
 import { buildListFilter, findPage, NEWEST_FIRST, publicPackageFilter, SORTS } from './queries.js'
@@ -17,10 +18,22 @@ export async function listPackages(req, res) {
   sendSuccess(res, await toCards(packages), { meta })
 }
 
-// TODO S06.1: put the most booked packages first. Until then no package has a booking.
+// Most booked first, then newest. A rejected or cancelled request says nothing about a package.
 export async function listFeaturedPackages(req, res) {
   const filter = { ...await publicPackageFilter(), isAvailable: true }
-  const packages = await Package.find(filter).sort(NEWEST_FIRST).limit(FEATURED_COUNT).lean()
+  const packages = await Package.aggregate([
+    { $match: filter },
+    { $lookup: {
+      from: Booking.collection.name,
+      localField: '_id',
+      foreignField: 'package',
+      pipeline: [{ $match: { status: { $nin: CLOSED_STATUSES } } }, { $project: { _id: 1 } }],
+      as: 'bookings',
+    } },
+    { $addFields: { bookingCount: { $size: '$bookings' } } },
+    { $sort: { bookingCount: -1, ...NEWEST_FIRST } },
+    { $limit: FEATURED_COUNT },
+  ])
   sendSuccess(res, await toCards(packages))
 }
 

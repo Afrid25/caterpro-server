@@ -2,6 +2,7 @@ import { AppError } from '../../utils/AppError.js'
 import { escapeRegex } from '../../utils/escapeRegex.js'
 import { buildMeta, getSkip } from '../../utils/pagination.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
+import { countBookingsBy } from '../booking/countBookings.js'
 import { makeManager, requireFreeCustomer } from '../manager/makeManager.js'
 import { ManagerProfile } from '../manager/model.js'
 import { toUser } from './controller.js'
@@ -17,8 +18,11 @@ export async function listCustomers(req, res) {
     User.countDocuments(filter),
   ])
 
-  // TODO S06.1: count the bookings of this page with one $lookup.
-  const rows = customers.map((customer) => ({ ...toUser(customer), bookingCount: 0 }))
+  const bookingCounts = await countBookingsBy('customer', customers.map(({ _id }) => _id))
+  const rows = customers.map((customer) => ({
+    ...toUser(customer),
+    bookingCount: bookingCounts.get(customer._id.toString()) ?? 0,
+  }))
   sendSuccess(res, rows, { meta: buildMeta({ page, limit }, total) })
 }
 

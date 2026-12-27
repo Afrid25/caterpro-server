@@ -1,5 +1,13 @@
-// TODO S06.1: look for a booking of this customer in pending, confirmed, preparation or in_progress,
-// or a completed one that is not paid. There is no Booking model yet, so nobody has a booking.
-export async function hasOpenBookings() {
-  return false
+import { Booking, OPEN_STATUSES, UNPAID_STATUSES } from './model.js'
+
+/** True while this customer still has something to cancel, wait for or pay. */
+export async function hasOpenBookings(customerId) {
+  const found = await Booking.exists({
+    customer: customerId,
+    $or: [
+      { status: { $in: OPEN_STATUSES } },
+      { status: 'completed', paymentStatus: { $in: UNPAID_STATUSES } },
+    ],
+  })
+  return Boolean(found)
 }

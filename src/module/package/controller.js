@@ -1,6 +1,6 @@
 import { AppError } from '../../utils/AppError.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
-import { countBookingsByPackage } from '../booking/packageBookings.js'
+import { Booking } from '../booking/model.js'
 import { Category } from '../category/model.js'
 import { Package } from './model.js'
 import { findPage, nameFilter, ownerFilter } from './queries.js'
@@ -60,7 +60,7 @@ export async function deletePackage(req, res) {
   const item = await Package.findOne(filter, '_id').lean()
   if (!item) throw notFound()
 
-  const isBooked = (await countBookingsByPackage([item._id])).size > 0
+  const isBooked = Boolean(await Booking.exists({ package: item._id }))
   if (isBooked) await Package.updateOne(filter, { $set: { isArchived: true } })
   // TODO S09.2: remove the wishlist rows of this package too.
   else await Package.deleteOne(filter)

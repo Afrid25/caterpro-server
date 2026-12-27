@@ -1,4 +1,5 @@
-import { countBookingsByPackage } from '../booking/packageBookings.js'
+import { byId } from '../../utils/byId.js'
+import { countBookingsBy } from '../booking/countBookings.js'
 import { Category } from '../category/model.js'
 import { ManagerProfile } from '../manager/model.js'
 
@@ -41,12 +42,8 @@ function toPackage(item, { category, profile }) {
   }
 }
 
-function byId(rows, key) {
-  return new Map(rows.map((row) => [row[key].toString(), row]))
-}
-
 async function findCategories(packages) {
-  return byId(await Category.find({ _id: { $in: packages.map((item) => item.category) } }, 'name').lean(), '_id')
+  return byId(await Category.find({ _id: { $in: packages.map((item) => item.category) } }, 'name').lean())
 }
 
 async function findProfiles(packages) {
@@ -70,7 +67,7 @@ export async function toPackages(packages) {
 export async function toManagedPackages(packages) {
   const [views, bookingCounts] = await Promise.all([
     toPackages(packages),
-    countBookingsByPackage(packages.map((item) => item._id)),
+    countBookingsBy('package', packages.map((item) => item._id)),
   ])
   return packages.map((item, index) => ({
     ...views[index],
