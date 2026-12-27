@@ -12,6 +12,7 @@ import { paymentRouter } from './module/payment/route.js'
 import { reviewRouter } from './module/review/route.js'
 import { statsRouter } from './module/stats/route.js'
 import { userRouter } from './module/user/route.js'
+import { wishlistRouter } from './module/wishlist/route.js'
 import { sendSuccess } from './utils/sendSuccess.js'
 
 const app = express()
@@ -39,6 +40,7 @@ app.use('/api/bookings', bookingRouter)
 app.use('/api/payments', paymentRouter)
 app.use('/api/reviews', reviewRouter)
 app.use('/api/stats', statsRouter)
+app.use('/api/wishlist', wishlistRouter)
 
 app.use(notFoundHandler)
 app.use(errorHandler)
