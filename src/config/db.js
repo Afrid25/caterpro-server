@@ -2,6 +2,8 @@ import mongoose from 'mongoose'
 import { env } from './env.js'
 
 const SERVER_SELECTION_TIMEOUT_MS = 5000
+// Every Vercel instance has its own pool, and they share the connection limit of Atlas.
+const MAX_POOL_SIZE = 10
 
 let connecting = null
 
@@ -13,7 +15,10 @@ export function connectDB() {
   }
 
   connecting ??= mongoose
-    .connect(env.MONGODB_URI, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS })
+    .connect(env.MONGODB_URI, {
+      serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS,
+      maxPoolSize: MAX_POOL_SIZE,
+    })
     .then(() => mongoose.connection)
     .finally(() => { connecting = null })
 
