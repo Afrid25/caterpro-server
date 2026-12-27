@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import { AppError } from '../../utils/AppError.js'
 import { Booking, UNPAID_STATUSES } from '../booking/model.js'
+import { announcePayment } from '../notification/bookingMessages.js'
 import { MINOR_UNITS, Payment } from './model.js'
 import { failPayment } from './service.js'
 
@@ -36,7 +37,10 @@ function readCharge({ payment_intent: intent }) {
   }
 }
 
-/** Both records change, or none. The filters let only one of many requests at the same moment do it. */
+/**
+ * Both records change, or none. The filters let only one of many requests at the same moment do it.
+ * That one gets `true`.
+ */
 function markPaid(session, payment) {
   return mongoose.connection.transaction(async (transaction) => {
     const { matchedCount } = await Payment.updateOne(
@@ -44,7 +48,7 @@ function markPaid(session, payment) {
       { $set: { ...readCharge(session), status: 'paid' } },
       { session: transaction },
     )
-    if (matchedCount === 0) return
+    if (matchedCount === 0) return false
 
     const booking = await Booking.updateOne(
       { _id: payment.booking, status: 'completed', paymentStatus: { $in: UNPAID_STATUSES } },
@@ -53,6 +57,7 @@ function markPaid(session, payment) {
     )
     // Throwing undoes the change of the payment.
     if (booking.matchedCount === 0) throw mismatch(payment, 'booking state')
+    return true
   })
 }
 
@@ -61,10 +66,11 @@ async function settlePayment(session, payment) {
   const difference = findDifference(session, payment, booking)
   if (difference) throw mismatch(payment, difference)
 
-  await markPaid(session, payment).catch((error) => {
+  const isNewlyPaid = await markPaid(session, payment).catch((error) => {
     if (error?.code === DUPLICATE_KEY_CODE) throw mismatch(payment, 'booking is already paid')
     throw error
   })
+  if (isNewlyPaid) await announcePayment(booking)
 }
 
 /** Moves a pending payment to what Stripe says. Gives the payment as it is saved now. */

@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import { bookingRouter } from './module/booking/route.js'
 import { categoryRouter } from './module/category/route.js'
 import { managerRouter } from './module/manager/route.js'
+import { notificationRouter } from './module/notification/route.js'
 import { packageRouter } from './module/package/route.js'
 import { paymentRouter } from './module/payment/route.js'
 import { reviewRouter } from './module/review/route.js'
@@ -39,6 +40,7 @@ app.use('/api/packages', packageRouter)
 app.use('/api/bookings', bookingRouter)
 app.use('/api/payments', paymentRouter)
 app.use('/api/reviews', reviewRouter)
+app.use('/api/notifications', notificationRouter)
 app.use('/api/stats', statsRouter)
 app.use('/api/wishlist', wishlistRouter)
 

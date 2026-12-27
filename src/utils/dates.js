@@ -25,3 +25,11 @@ export function getDhakaMonths(count, date = new Date()) {
 export function getDhakaMonthStart(month) {
   return new Date(`${month}-01T00:00:00+06:00`)
 }
+
+const monthFormatter = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' })
+
+/** A stored YYYY-MM-DD as `12 Feb 2027`, the same way as the client shows it. */
+export function formatEventDate(eventDate) {
+  const [year, , day] = eventDate.split('-')
+  return `${Number(day)} ${monthFormatter.format(new Date(`${eventDate}T00:00:00Z`))} ${year}`
+}

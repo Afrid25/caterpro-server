@@ -4,6 +4,7 @@ import { buildMeta, getSkip } from '../../utils/pagination.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
 import { Booking } from '../booking/model.js'
 import { bookingNotFound } from '../booking/service.js'
+import { announceReview } from '../notification/bookingMessages.js'
 import { toPublicReviews, toReview } from './mapper.js'
 import { Review } from './model.js'
 
@@ -35,6 +36,7 @@ export async function createReview(req, res) {
     if (error?.code !== DUPLICATE_KEY_CODE) throw error
     throw new AppError(409, 'ALREADY_REVIEWED', 'You have already reviewed this booking.')
   })
+  await announceReview(booking, review)
   sendSuccess(res, toReview(review), { status: 201 })
 }
 

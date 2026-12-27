@@ -1,4 +1,13 @@
 import { sendSuccess } from '../../utils/sendSuccess.js'
+import {
+  announceAcceptance,
+  announceCancellation,
+  announceIssue,
+  announceIssueAnswer,
+  announceProgress,
+  announceRejection,
+  announceRequest,
+} from '../notification/bookingMessages.js'
 import { refreshBookingPayment } from '../payment/recheck.js'
 import { openIssue, resolveIssue, setFraudFlag } from './adminMarks.js'
 import { acceptBooking, cancelBooking, progressBooking, rejectBooking } from './changeStatus.js'
@@ -9,6 +18,7 @@ import { bookingNotFound, createBooking } from './service.js'
 
 export async function requestBooking(req, res) {
   const { booking, isNew } = await createBooking(req.user._id, req.valid.body)
+  if (isNew) await announceRequest(booking)
   sendSuccess(res, await toBookingFor(req.user.role, booking), { status: isNew ? 201 : 200 })
 }
 
@@ -48,32 +58,39 @@ export async function getBooking(req, res) {
 
 export async function cancel(req, res) {
   const booking = await cancelBooking(req.valid.params.id, req.user._id)
+  await announceCancellation(booking)
   sendSuccess(res, await toBookingFor(req.user.role, booking))
 }
 
 export async function accept(req, res) {
   const booking = await acceptBooking(req.valid.params.id, req.user._id)
+  await announceAcceptance(booking)
   sendSuccess(res, await toBookingFor(req.user.role, booking))
 }
 
 export async function reject(req, res) {
   const booking = await rejectBooking(req.valid.params.id, req.user._id, req.valid.body.reason)
+  await announceRejection(booking)
   sendSuccess(res, await toBookingFor(req.user.role, booking))
 }
 
 export async function progress(req, res) {
   const booking = await progressBooking(req.valid.params.id, req.user._id, req.valid.body.to)
+  await announceProgress(booking)
   sendSuccess(res, await toBookingFor(req.user.role, booking))
 }
 
 export async function reportIssue(req, res) {
   const booking = await openIssue(req.valid.params.id, req.user._id, req.valid.body.message)
+  await announceIssue(booking)
   sendSuccess(res, await toBookingFor(req.user.role, booking), { status: 201 })
 }
 
 export async function resolve(req, res) {
   const { id, issueId } = req.valid.params
-  sendSuccess(res, await toBookingFor(req.user.role, await resolveIssue(id, issueId, req.valid.body.note)))
+  const booking = await resolveIssue(id, issueId, req.valid.body.note)
+  await announceIssueAnswer(booking)
+  sendSuccess(res, await toBookingFor(req.user.role, booking))
 }
 
 export async function flagFraud(req, res) {

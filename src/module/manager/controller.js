@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
+import { announceApplication } from '../notification/partnerMessages.js'
 import { ManagerProfile } from './model.js'
 
 const DUPLICATE_KEY_CODE = 11000
@@ -29,6 +30,7 @@ export async function applyAsPartner(req, res) {
     throw new AppError(409, 'ALREADY_APPLIED', 'You have already applied. We are reviewing your application.')
   })
 
+  await announceApplication(profile)
   sendSuccess(res, toProfile(profile), { status: 201 })
 }
 

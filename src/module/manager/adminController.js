@@ -6,6 +6,7 @@ import { countBookingsBy } from '../booking/countBookings.js'
 import { toBookingRows } from '../booking/mapper.js'
 import { Booking, OPEN_STATUSES } from '../booking/model.js'
 import { findRecentBookings } from '../booking/queries.js'
+import { announceApproval, announceRefusal } from '../notification/partnerMessages.js'
 import { Package } from '../package/model.js'
 import { NEWEST_FIRST } from '../package/queries.js'
 import { toManagedPackages } from '../package/view.js'
@@ -112,7 +113,9 @@ export async function approveManager(req, res) {
   if (!await ManagerProfile.exists({ user: userId, status: 'pending' })) throw alreadyDecided()
 
   const user = await User.findById(userId).lean()
-  sendSuccess(res, toProfile(await makeManager(user, {}, { onlyPending: true })))
+  const profile = await makeManager(user, {}, { onlyPending: true })
+  await announceApproval(profile)
+  sendSuccess(res, toProfile(profile))
 }
 
 export async function rejectManager(req, res) {
@@ -127,6 +130,7 @@ export async function rejectManager(req, res) {
     await requireApplication(userId)
     throw alreadyDecided()
   }
+  await announceRefusal(profile)
   sendSuccess(res, toProfile(profile))
 }
 
