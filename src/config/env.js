@@ -30,4 +30,7 @@ export const env = Object.freeze({
   EMAIL_USER: process.env.EMAIL_USER?.trim(),
   // Google shows the password in groups. The spaces are not part of it.
   EMAIL_APP_PASSWORD: process.env.EMAIL_APP_PASSWORD?.replace(/\s/g, ''),
+  // Not required either: without them only the assistant is off.
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY?.trim(),
+  GEMINI_MODEL: process.env.GEMINI_MODEL?.trim(),
 })

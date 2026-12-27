@@ -21,7 +21,7 @@ const REPLIES = {
 }
 
 const BANGLA = /\p{Script=Bengali}/u
-const BANGLISH = /\b(?:ami|amar|amader|apni|apnar|jonno|koto|lagbe|chai|ache|kivabe|kibhabe|kemne|dorkar|hobe|korte|joner?)\b/i
+const BANGLISH = /\b(?:ami|amar|amader|apni|apnar|jonno|koto|lagbe|chai|ache|kivabe|kibhabe|kemne|dorkar|hobe|korte|joner?|kokhon|naki|taka|dite|diye|bolun|bolen|dekhao|ki|er|theke|khabar)\b/i
 
 export function getLanguage(text) {
   if (BANGLA.test(text)) return 'bn'
