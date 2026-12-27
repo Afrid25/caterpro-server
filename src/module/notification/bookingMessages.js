@@ -1,16 +1,26 @@
+import {
+  bookingAcceptedEmail,
+  bookingRejectedEmail,
+  newRequestEmail,
+  paymentDueEmail,
+  paymentReceivedEmail,
+  requestSentEmail,
+} from '../../utils/emailTemplates.js'
 import { formatEventDate } from '../../utils/dates.js'
 import { formatTaka } from '../../utils/formatTaka.js'
+import { sendEmail } from '../../utils/sendEmail.js'
 import { ManagerProfile } from '../manager/model.js'
 import { User } from '../user/model.js'
 import { announce, notify, notifyAdmins } from './notify.js'
 
 /** Who the messages are about. Read once for each change. */
 async function findPeople({ customer, manager }) {
-  const [person, profile] = await Promise.all([
+  const [customerUser, managerUser, profile] = await Promise.all([
     User.findById(customer, 'name email').lean(),
+    User.findById(manager, 'email').lean(),
     ManagerProfile.findOne({ user: manager }, 'businessName').lean(),
   ])
-  return { customer: person, business: profile?.businessName ?? 'The caterer' }
+  return { customer: customerUser, manager: managerUser, business: profile?.businessName ?? 'The caterer' }
 }
 
 function toCustomer(booking, message) {
@@ -27,45 +37,55 @@ function describe({ packageSnapshot, eventDate }) {
 
 export function announceRequest(booking) {
   return announce('request submitted', async () => {
-    const { customer } = await findPeople(booking)
-    await toManager(booking, {
-      type: 'booking_requested',
-      title: 'New booking request',
-      message: `${customer?.name ?? 'A customer'} asks for ${describe(booking)}, ${booking.guests} guests.`,
-    })
+    const people = await findPeople(booking)
+    return [
+      toManager(booking, {
+        type: 'booking_requested',
+        title: 'New booking request',
+        message: `${people.customer.name} asks for ${describe(booking)}, ${booking.guests} guests.`,
+      }),
+      sendEmail({ to: people.customer.email, ...requestSentEmail(booking, people) }),
+      sendEmail({ to: people.manager.email, ...newRequestEmail(booking, people) }),
+    ]
   })
 }
 
 export function announceCancellation(booking) {
   return announce('request cancelled', async () => {
     const { customer } = await findPeople(booking)
-    await toManager(booking, {
+    return toManager(booking, {
       type: 'booking_cancelled',
       title: 'Request cancelled',
-      message: `${customer?.name ?? 'The customer'} cancelled the request for ${describe(booking)}.`,
+      message: `${customer.name} cancelled the request for ${describe(booking)}.`,
     })
   })
 }
 
 export function announceAcceptance(booking) {
   return announce('booking accepted', async () => {
-    const { business } = await findPeople(booking)
-    await toCustomer(booking, {
-      type: 'booking_accepted',
-      title: 'Booking accepted',
-      message: `${business} accepted your booking: ${describe(booking)}. You pay after the event.`,
-    })
+    const people = await findPeople(booking)
+    return [
+      toCustomer(booking, {
+        type: 'booking_accepted',
+        title: 'Booking accepted',
+        message: `${people.business} accepted your booking: ${describe(booking)}. You pay after the event.`,
+      }),
+      sendEmail({ to: people.customer.email, ...bookingAcceptedEmail(booking, people) }),
+    ]
   })
 }
 
 export function announceRejection(booking) {
   return announce('booking rejected', async () => {
-    const { business } = await findPeople(booking)
-    await toCustomer(booking, {
-      type: 'booking_rejected',
-      title: 'Booking rejected',
-      message: `${business} cannot take your booking: ${describe(booking)}. Open it to read the reason.`,
-    })
+    const people = await findPeople(booking)
+    return [
+      toCustomer(booking, {
+        type: 'booking_rejected',
+        title: 'Booking rejected',
+        message: `${people.business} cannot take your booking: ${describe(booking)}. Open it to read the reason.`,
+      }),
+      sendEmail({ to: people.customer.email, ...bookingRejectedEmail(booking, people) }),
+    ]
   })
 }
 
@@ -78,23 +98,26 @@ const STEP_MESSAGES = {
 export function announceProgress(booking) {
   return announce(`booking ${booking.status}`, async () => {
     if (booking.status === 'completed') {
-      await toCustomer(booking, {
-        type: 'booking_completed',
-        title: 'Event completed. Payment is due',
-        message: `Please pay ${formatTaka(booking.total)} for ${describe(booking)}.`,
-      })
-      return
+      const people = await findPeople(booking)
+      return [
+        toCustomer(booking, {
+          type: 'booking_completed',
+          title: 'Event completed. Payment is due',
+          message: `Please pay ${formatTaka(booking.total)} for ${describe(booking)}.`,
+        }),
+        sendEmail({ to: people.customer.email, ...paymentDueEmail(booking, people) }),
+      ]
     }
     const { title, getText } = STEP_MESSAGES[booking.status]
-    await toCustomer(booking, { type: 'booking_progress', title, message: getText(describe(booking)) })
+    return toCustomer(booking, { type: 'booking_progress', title, message: getText(describe(booking)) })
   })
 }
 
-export function announcePayment(booking) {
+export function announcePayment(booking, payment) {
   return announce('payment received', async () => {
-    const { customer } = await findPeople(booking)
+    const people = await findPeople(booking)
     const amount = formatTaka(booking.total)
-    await Promise.all([
+    return [
       toCustomer(booking, {
         type: 'payment_received',
         title: 'Payment received',
@@ -103,19 +126,20 @@ export function announcePayment(booking) {
       toManager(booking, {
         type: 'payment_received',
         title: 'Payment received',
-        message: `${customer?.name ?? 'The customer'} paid ${amount} for ${describe(booking)}.`,
+        message: `${people.customer.name} paid ${amount} for ${describe(booking)}.`,
       }),
-    ])
+      sendEmail({ to: people.customer.email, ...paymentReceivedEmail(booking, people, payment) }),
+    ]
   })
 }
 
 export function announceReview(booking, { rating }) {
   return announce('new review', async () => {
     const { customer } = await findPeople(booking)
-    await toManager(booking, {
+    return toManager(booking, {
       type: 'review_added',
       title: 'New review',
-      message: `${customer?.name ?? 'A customer'} rated ${booking.packageSnapshot.name} ${rating} out of 5.`,
+      message: `${customer.name} rated ${booking.packageSnapshot.name} ${rating} out of 5.`,
     })
   })
 }
@@ -123,10 +147,10 @@ export function announceReview(booking, { rating }) {
 export function announceIssue(booking) {
   return announce('issue reported', async () => {
     const { customer } = await findPeople(booking)
-    await notifyAdmins({
+    return notifyAdmins({
       type: 'issue_opened',
       title: 'New issue reported',
-      message: `${customer?.name ?? 'A customer'} reported an issue with ${describe(booking)}.`,
+      message: `${customer.name} reported an issue with ${describe(booking)}.`,
       link: `/dashboard/admin/bookings/${booking._id}`,
     })
   })

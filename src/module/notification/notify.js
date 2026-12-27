@@ -2,12 +2,16 @@ import { User } from '../user/model.js'
 import { Notification } from './model.js'
 
 /**
- * Runs the messages of a change that is already saved. Await it before the answer: Vercel can stop
- * work that is still running afterwards. A failure is logged and never reaches the caller.
+ * Runs the messages of a change that is already saved. `send` starts them and gives one or a list.
+ * Await it before the answer: Vercel can stop work that is still running afterwards. One that fails
+ * is logged. It never stops the others and never reaches the caller.
  */
 export async function announce(name, send) {
   try {
-    await send()
+    const results = await Promise.allSettled([await send()].flat())
+    results.filter(({ status }) => status === 'rejected').forEach(({ reason }) => {
+      console.error(`A message for "${name}" failed`, reason)
+    })
   } catch (error) {
     console.error(`The messages for "${name}" failed`, error)
   }

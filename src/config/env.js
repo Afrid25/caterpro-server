@@ -26,4 +26,8 @@ export const env = Object.freeze({
   MONGODB_URI: process.env.MONGODB_URI,
   CLOUDINARY_URL: process.env.CLOUDINARY_URL,
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+  // Not required: without them everything works, only the emails are not sent.
+  EMAIL_USER: process.env.EMAIL_USER?.trim(),
+  // Google shows the password in groups. The spaces are not part of it.
+  EMAIL_APP_PASSWORD: process.env.EMAIL_APP_PASSWORD?.replace(/\s/g, ''),
 })

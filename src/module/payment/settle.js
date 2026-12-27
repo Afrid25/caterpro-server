@@ -70,7 +70,7 @@ async function settlePayment(session, payment) {
     if (error?.code === DUPLICATE_KEY_CODE) throw mismatch(payment, 'booking is already paid')
     throw error
   })
-  if (isNewlyPaid) await announcePayment(booking)
+  if (isNewlyPaid) await announcePayment(booking, payment)
 }
 
 /** Moves a pending payment to what Stripe says. Gives the payment as it is saved now. */
