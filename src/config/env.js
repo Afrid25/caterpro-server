@@ -1,6 +1,6 @@
 import 'dotenv/config'
 
-const REQUIRED_NAMES = ['CLIENT_URL', 'MONGODB_URI', 'CLOUDINARY_URL']
+const REQUIRED_NAMES = ['CLIENT_URL', 'MONGODB_URI', 'CLOUDINARY_URL', 'STRIPE_SECRET_KEY']
 const DEFAULT_PORT = 5000
 
 const missingNames = REQUIRED_NAMES.filter((name) => !process.env[name]?.trim())
@@ -25,4 +25,5 @@ export const env = Object.freeze({
   CLIENT_URL: readOrigin('CLIENT_URL'),
   MONGODB_URI: process.env.MONGODB_URI,
   CLOUDINARY_URL: process.env.CLOUDINARY_URL,
+  STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
 })

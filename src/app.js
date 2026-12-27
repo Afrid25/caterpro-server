@@ -8,6 +8,7 @@ import { bookingRouter } from './module/booking/route.js'
 import { categoryRouter } from './module/category/route.js'
 import { managerRouter } from './module/manager/route.js'
 import { packageRouter } from './module/package/route.js'
+import { paymentRouter } from './module/payment/route.js'
 import { userRouter } from './module/user/route.js'
 import { sendSuccess } from './utils/sendSuccess.js'
 
@@ -33,6 +34,7 @@ app.use('/api/managers', managerRouter)
 app.use('/api/categories', categoryRouter)
 app.use('/api/packages', packageRouter)
 app.use('/api/bookings', bookingRouter)
+app.use('/api/payments', paymentRouter)
 
 app.use(notFoundHandler)
 app.use(errorHandler)
