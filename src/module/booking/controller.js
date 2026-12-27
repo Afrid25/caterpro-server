@@ -1,4 +1,5 @@
 import { sendSuccess } from '../../utils/sendSuccess.js'
+import { acceptBooking, cancelBooking, rejectBooking } from './changeStatus.js'
 import { toAdminRows, toBookingFor, toBookingRows } from './mapper.js'
 import { Booking } from './model.js'
 import { buildFilter, findBookings, readerFilter } from './queries.js'
@@ -36,5 +37,20 @@ export async function listAllBookings(req, res) {
 export async function getBooking(req, res) {
   const booking = await Booking.findOne({ ...readerFilter(req.user), _id: req.valid.params.id }).lean()
   if (!booking) throw bookingNotFound()
+  sendSuccess(res, await toBookingFor(req.user.role, booking))
+}
+
+export async function cancel(req, res) {
+  const booking = await cancelBooking(req.valid.params.id, req.user._id)
+  sendSuccess(res, await toBookingFor(req.user.role, booking))
+}
+
+export async function accept(req, res) {
+  const booking = await acceptBooking(req.valid.params.id, req.user._id)
+  sendSuccess(res, await toBookingFor(req.user.role, booking))
+}
+
+export async function reject(req, res) {
+  const booking = await rejectBooking(req.valid.params.id, req.user._id, req.valid.body.reason)
   sendSuccess(res, await toBookingFor(req.user.role, booking))
 }

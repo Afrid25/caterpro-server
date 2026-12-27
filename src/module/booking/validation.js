@@ -54,3 +54,5 @@ export const allBookingsSchema = z.strictObject({
   search: searchField,
   ...paginationFields,
 })
+
+export const rejectBookingSchema = z.strictObject({ reason: textField('reason', 5, 300) })

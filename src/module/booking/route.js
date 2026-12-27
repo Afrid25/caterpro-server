@@ -3,10 +3,13 @@ import { validate } from '../../middleware/validate.js'
 import { verifyRole } from '../../middleware/verifyRole.js'
 import { verifyToken } from '../../middleware/verifyToken.js'
 import {
+  accept,
+  cancel,
   getBooking,
   listAllBookings,
   listManagedBookings,
   listMyBookings,
+  reject,
   requestBooking,
 } from './controller.js'
 import {
@@ -15,6 +18,7 @@ import {
   createBookingSchema,
   managedBookingsSchema,
   myBookingsSchema,
+  rejectBookingSchema,
 } from './validation.js'
 
 const customerOnly = verifyRole('customer')
@@ -33,3 +37,11 @@ bookingRouter.get('/managed', managerOnly, validate({ query: managedBookingsSche
 bookingRouter.get('/all', adminOnly, validate({ query: allBookingsSchema }), listAllBookings)
 
 bookingRouter.get('/:id', verifyRole(), validate({ params: bookingParamsSchema }), getBooking)
+bookingRouter.patch('/:id/cancel', customerOnly, validate({ params: bookingParamsSchema }), cancel)
+bookingRouter.patch('/:id/accept', managerOnly, validate({ params: bookingParamsSchema }), accept)
+bookingRouter.patch(
+  '/:id/reject',
+  managerOnly,
+  validate({ params: bookingParamsSchema, body: rejectBookingSchema }),
+  reject,
+)
