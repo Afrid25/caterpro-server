@@ -29,6 +29,7 @@ export async function getCustomerStats(req, res) {
     confirmed: sumStatuses(distribution, ACTIVE_STATUSES),
     completed: sumStatuses(distribution, ['completed']),
     totalPaid,
+    statusDistribution: distribution,
     recentBookings: await toBookingRows(bookings),
   })
 }
