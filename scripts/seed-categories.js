@@ -3,9 +3,7 @@
 import mongoose from 'mongoose'
 import { connectDB } from '../src/config/db.js'
 import { Category } from '../src/module/category/model.js'
-import { uploadImage } from '../src/utils/uploadImage.js'
-
-const DOWNLOAD_TIMEOUT_MS = 20_000
+import { copyPhoto } from './copyPhoto.js'
 
 // All photos are CC0: free to use, credit not required.
 const CATEGORIES = [
@@ -45,12 +43,6 @@ const CATEGORIES = [
     photo: 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvc2sxMDMyOS1pbWFnZS1rd3lud2h0dy5qcGc.jpg',
   },
 ]
-
-async function copyPhoto(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
-  if (!response.ok) throw new Error(`The photo ${url} answered ${response.status}.`)
-  return uploadImage(Buffer.from(await response.arrayBuffer()))
-}
 
 // The slug survives a rename, so a category that an admin renamed is not added again.
 async function addIfMissing({ photo, ...category }) {
