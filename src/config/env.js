@@ -10,9 +10,19 @@ if (missingNames.length > 0) {
   throw new Error(`Missing environment variables: ${missingNames.join(', ')}`)
 }
 
+// Only the origin. Browsers send it without a slash at the end, and so do the tokens,
+// so CORS and the token checks need the same text.
+function readOrigin(name) {
+  const url = process.env[name].trim()
+  if (!/^https?:\/\//.test(url) || !URL.canParse(url)) {
+    throw new Error(`${name} must be a full address that starts with http:// or https://`)
+  }
+  return new URL(url).origin
+}
+
 export const env = Object.freeze({
   PORT: process.env.PORT || DEFAULT_PORT,
-  CLIENT_URL: process.env.CLIENT_URL,
+  CLIENT_URL: readOrigin('CLIENT_URL'),
   MONGODB_URI: process.env.MONGODB_URI,
   CLOUDINARY_URL: process.env.CLOUDINARY_URL,
 })
