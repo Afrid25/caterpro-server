@@ -5,6 +5,7 @@ import { verifyToken } from '../../middleware/verifyToken.js'
 import {
   accept,
   cancel,
+  downloadPdf,
   flagFraud,
   getBooking,
   listAllBookings,
@@ -46,6 +47,7 @@ bookingRouter.get('/managed', managerOnly, validate({ query: managedBookingsSche
 bookingRouter.get('/all', adminOnly, validate({ query: allBookingsSchema }), listAllBookings)
 
 bookingRouter.get('/:id', verifyRole(), validate({ params: bookingParamsSchema }), getBooking)
+bookingRouter.get('/:id/pdf', verifyRole(), validate({ params: bookingParamsSchema }), downloadPdf)
 bookingRouter.patch('/:id/cancel', customerOnly, validate({ params: bookingParamsSchema }), cancel)
 bookingRouter.patch('/:id/accept', managerOnly, validate({ params: bookingParamsSchema }), accept)
 bookingRouter.patch(

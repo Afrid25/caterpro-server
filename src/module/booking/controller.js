@@ -1,3 +1,4 @@
+import { AppError } from '../../utils/AppError.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
 import {
   announceAcceptance,
@@ -13,6 +14,7 @@ import { openIssue, resolveIssue, setFraudFlag } from './adminMarks.js'
 import { acceptBooking, cancelBooking, progressBooking, rejectBooking } from './changeStatus.js'
 import { toAdminRows, toBookingFor, toBookingRows } from './mapper.js'
 import { Booking } from './model.js'
+import { createBookingPdf, getBookingNumber, PDF_STATUSES } from './pdf.js'
 import { buildFilter, findBookings, readerFilter, SORTS } from './queries.js'
 import { bookingNotFound, createBooking } from './service.js'
 
@@ -50,10 +52,31 @@ export async function listAllBookings(req, res) {
 }
 
 // The reader is part of the filter, so a booking of someone else looks like a missing one.
-export async function getBooking(req, res) {
+async function findForReader(req) {
   const booking = await Booking.findOne({ ...readerFilter(req.user), _id: req.valid.params.id }).lean()
   if (!booking) throw bookingNotFound()
-  sendSuccess(res, await toBookingFor(req.user.role, await refreshBookingPayment(booking)))
+  return booking
+}
+
+export async function getBooking(req, res) {
+  const booking = await refreshBookingPayment(await findForReader(req))
+  sendSuccess(res, await toBookingFor(req.user.role, booking))
+}
+
+export async function downloadPdf(req, res) {
+  const booking = await findForReader(req)
+  if (!PDF_STATUSES.includes(booking.status)) {
+    throw new AppError(409, 'PDF_NOT_READY', 'The document is ready after the caterer accepts the booking.')
+  }
+  const view = await toBookingFor(req.user.role, booking)
+  const file = await createBookingPdf(view)
+  res.set({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `attachment; filename="caterpro-booking-${getBookingNumber(view)}.pdf"`,
+    // It has a phone number in it, so no shared cache may keep it.
+    'Cache-Control': 'private, no-store',
+  })
+  res.send(file)
 }
 
 export async function cancel(req, res) {
