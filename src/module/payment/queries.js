@@ -1,4 +1,4 @@
-import { getDhakaDate } from '../../utils/dates.js'
+import { getDhakaMonths, getDhakaMonthStart } from '../../utils/dates.js'
 import { escapeRegex } from '../../utils/escapeRegex.js'
 import { buildMeta, getSkip } from '../../utils/pagination.js'
 import { Booking, UNPAID_STATUSES } from '../booking/model.js'
@@ -27,13 +27,10 @@ export async function findPayments(reader, { status, managerId, search, page, li
   return { payments, meta: buildMeta({ page, limit }, total) }
 }
 
-function getMonthStart() {
-  return new Date(`${getDhakaDate().slice(0, 7)}-01T00:00:00+06:00`)
-}
-
 /** Money that arrived. Only paid payments count, so a refunded one leaves the sum. */
 export async function getRevenue(reader) {
-  const inThisMonth = { $gte: ['$paidAt', getMonthStart()] }
+  const [thisMonth] = getDhakaMonths(1)
+  const inThisMonth = { $gte: ['$paidAt', getDhakaMonthStart(thisMonth)] }
   const [row] = await Payment.aggregate([
     { $match: { ...reader, status: 'paid' } },
     { $group: {

@@ -1,4 +1,10 @@
-import { Booking, BOOKING_STATUSES } from '../booking/model.js'
+import { getDhakaMonths, getDhakaMonthStart } from '../../utils/dates.js'
+import { Booking, BOOKING_STATUSES, CLOSED_STATUSES } from '../booking/model.js'
+import { Package } from '../package/model.js'
+import { Payment } from '../payment/model.js'
+
+const MONTH_COUNT = 12
+const TOP_COUNT = 5
 
 /**
  * How many bookings are in each state: `[{ status, count }]`, in the order of the booking steps.
@@ -18,4 +24,33 @@ export function sumStatuses(distribution, statuses = BOOKING_STATUSES) {
   return distribution
     .filter(({ status }) => statuses.includes(status))
     .reduce((sum, { count }) => sum + count, 0)
+}
+
+/** Paid money of the last 12 months: `[{ month: '2027-01', amount }]`, oldest first. */
+export async function getMonthlyRevenue(reader) {
+  const months = getDhakaMonths(MONTH_COUNT)
+  const rows = await Payment.aggregate([
+    { $match: { ...reader, status: 'paid', paidAt: { $gte: getDhakaMonthStart(months[0]) } } },
+    { $group: {
+      _id: { $dateToString: { format: '%Y-%m', date: '$paidAt', timezone: 'Asia/Dhaka' } },
+      amount: { $sum: '$amount' },
+    } },
+  ])
+  // A month without a payment has no row, so it is filled in here.
+  const amounts = new Map(rows.map(({ _id, amount }) => [_id, amount]))
+  return months.map((month) => ({ month, amount: amounts.get(month) ?? 0 }))
+}
+
+/** The most requested packages: `[{ id, name, count }]`. A rejected or cancelled request does not count. */
+export function getPopularPackages(reader) {
+  return Booking.aggregate([
+    { $match: { ...reader, status: { $nin: CLOSED_STATUSES } } },
+    { $group: { _id: '$package', count: { $sum: 1 } } },
+    { $sort: { count: -1, _id: 1 } },
+    { $limit: TOP_COUNT },
+    // A booked package is archived, never deleted, so it is always found.
+    { $lookup: { from: Package.collection.name, localField: '_id', foreignField: '_id', as: 'item' } },
+    { $unwind: '$item' },
+    { $project: { _id: 0, id: '$_id', name: '$item.name', count: 1 } },
+  ])
 }

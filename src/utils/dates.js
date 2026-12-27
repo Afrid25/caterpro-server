@@ -12,3 +12,16 @@ export function getDhakaDate(date = new Date()) {
   )
   return `${parts.year}-${parts.month}-${parts.day}`
 }
+
+/** The last `count` months in Bangladesh as YYYY-MM, oldest first. The current month is the last one. */
+export function getDhakaMonths(count, date = new Date()) {
+  const [year, month] = getDhakaDate(date).split('-').map(Number)
+  return Array.from({ length: count }, (_, index) => (
+    new Date(Date.UTC(year, month - count + index, 1)).toISOString().slice(0, 7)
+  ))
+}
+
+/** The moment a YYYY-MM month starts in Bangladesh, which has no daylight saving time. */
+export function getDhakaMonthStart(month) {
+  return new Date(`${month}-01T00:00:00+06:00`)
+}
