@@ -13,6 +13,10 @@ const STATUS_LABELS = {
   cancelled: 'Cancelled',
 }
 
+// The one step before each target. The request names the target, so a double click cannot move two steps.
+const PREVIOUS = { preparation: 'confirmed', in_progress: 'preparation', completed: 'in_progress' }
+export const PROGRESS_TARGETS = Object.keys(PREVIOUS)
+
 /** Nothing matched the update. Finds out why. */
 async function explainNoMatch({ id, owner, from }) {
   const booking = await Booking.findOne({ ...owner, _id: id }, 'status').lean()
@@ -62,4 +66,9 @@ export function rejectBooking(id, manager, reason) {
     to: 'rejected',
     extra: { rejectionReason: reason },
   })
+}
+
+/** Completing before the event date is allowed: the client asks first. Nothing is marked as paid here. */
+export function progressBooking(id, manager, to) {
+  return changeStatus({ id, owner: { manager }, from: PREVIOUS[to], to })
 }

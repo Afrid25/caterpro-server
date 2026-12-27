@@ -1,6 +1,6 @@
 import { sendSuccess } from '../../utils/sendSuccess.js'
 import { openIssue, resolveIssue, setFraudFlag } from './adminMarks.js'
-import { acceptBooking, cancelBooking, rejectBooking } from './changeStatus.js'
+import { acceptBooking, cancelBooking, progressBooking, rejectBooking } from './changeStatus.js'
 import { toAdminRows, toBookingFor, toBookingRows } from './mapper.js'
 import { Booking } from './model.js'
 import { buildFilter, findBookings, readerFilter, SORTS } from './queries.js'
@@ -57,6 +57,11 @@ export async function accept(req, res) {
 
 export async function reject(req, res) {
   const booking = await rejectBooking(req.valid.params.id, req.user._id, req.valid.body.reason)
+  sendSuccess(res, await toBookingFor(req.user.role, booking))
+}
+
+export async function progress(req, res) {
+  const booking = await progressBooking(req.valid.params.id, req.user._id, req.valid.body.to)
   sendSuccess(res, await toBookingFor(req.user.role, booking))
 }
 

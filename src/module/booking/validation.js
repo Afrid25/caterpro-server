@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { idField, searchField, textField } from '../../utils/fields.js'
 import { paginationFields } from '../../utils/pagination.js'
+import { PROGRESS_TARGETS } from './changeStatus.js'
 import { BOOKING_STATUSES, EVENT_TYPES, PAYMENT_STATUSES } from './model.js'
 import { SORTS } from './queries.js'
 
@@ -58,6 +59,8 @@ export const allBookingsSchema = z.strictObject({
 })
 
 export const rejectBookingSchema = z.strictObject({ reason: textField('reason', 5, 300) })
+
+export const progressSchema = z.strictObject({ to: z.enum(PROGRESS_TARGETS, 'Choose the next step.') })
 
 export const issueSchema = z.strictObject({ message: textField('message', 10, 1000) })
 

@@ -10,6 +10,7 @@ import {
   listAllBookings,
   listManagedBookings,
   listMyBookings,
+  progress,
   reject,
   reportIssue,
   requestBooking,
@@ -24,6 +25,7 @@ import {
   issueSchema,
   managedBookingsSchema,
   myBookingsSchema,
+  progressSchema,
   rejectBookingSchema,
   resolveIssueSchema,
 } from './validation.js'
@@ -51,6 +53,12 @@ bookingRouter.patch(
   managerOnly,
   validate({ params: bookingParamsSchema, body: rejectBookingSchema }),
   reject,
+)
+bookingRouter.patch(
+  '/:id/progress',
+  managerOnly,
+  validate({ params: bookingParamsSchema, body: progressSchema }),
+  progress,
 )
 
 bookingRouter.post(
