@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 
-export const USER_ROLES = ['customer', 'manager', 'admin']
+const USER_ROLES = ['customer', 'manager', 'admin']
 
 // BetterAuth creates these records in Next.js and builds the unique email index itself.
 const userSchema = new mongoose.Schema({

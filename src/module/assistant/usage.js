@@ -2,7 +2,7 @@ import { AppError } from '../../utils/AppError.js'
 import { getDhakaDate } from '../../utils/dates.js'
 import { AssistantUsage } from './model.js'
 
-export const DAILY_LIMIT = 20
+const DAILY_LIMIT = 20
 const DAY_MS = 24 * 60 * 60 * 1000
 const DUPLICATE_KEY_CODE = 11000
 
