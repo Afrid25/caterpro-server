@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { hasAnyField, idField, imageField, searchField, textField } from '../../utils/fields.js'
 import { paginationFields } from '../../utils/pagination.js'
 import { FOOD_CATEGORIES } from './model.js'
+import { SORTS } from './queries.js'
 
 const MAX_PRICE = 100_000
 const MAX_GUESTS = 10_000
@@ -54,5 +55,28 @@ export const updatePackageSchema = z
   .refine(hasAnyField, 'Change at least one field.')
 
 export const packageParamsSchema = z.object({ id: idField })
+
+const priceLimit = z.coerce
+  .number('Enter the price as a number.')
+  .int('Enter the price as a whole number.')
+  .min(0, 'The price cannot be below 0.')
+  .max(MAX_PRICE, `The price can be at most ${MAX_PRICE.toLocaleString('en-US')}.`)
+
+const listFields = {
+  search: searchField,
+  category: z.string().trim().max(60).optional(),
+  minPrice: priceLimit.optional(),
+  maxPrice: priceLimit.optional(),
+  sort: z.enum(Object.keys(SORTS)).default('newest'),
+  ...paginationFields,
+}
+
+function hasPriceOrder({ minPrice, maxPrice }) {
+  return minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice
+}
+
+const PRICE_ORDER_ERROR = { path: ['maxPrice'], message: 'The highest price is below the lowest price.' }
+
+export const listPackagesSchema = z.strictObject(listFields).refine(hasPriceOrder, PRICE_ORDER_ERROR)
 
 export const myPackagesSchema = z.strictObject({ search: searchField, ...paginationFields })
