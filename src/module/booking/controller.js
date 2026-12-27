@@ -1,8 +1,40 @@
 import { sendSuccess } from '../../utils/sendSuccess.js'
-import { toBooking } from './mapper.js'
-import { createBooking } from './service.js'
+import { toAdminRows, toBookingFor, toBookingRows } from './mapper.js'
+import { Booking } from './model.js'
+import { buildFilter, findBookings, readerFilter } from './queries.js'
+import { bookingNotFound, createBooking } from './service.js'
 
 export async function requestBooking(req, res) {
   const { booking, isNew } = await createBooking(req.user._id, req.valid.body)
-  sendSuccess(res, await toBooking(booking), { status: isNew ? 201 : 200 })
+  sendSuccess(res, await toBookingFor(req.user.role, booking), { status: isNew ? 201 : 200 })
+}
+
+export async function listMyBookings(req, res) {
+  const { page, limit, ...filters } = req.valid.query
+  const filter = { ...buildFilter(filters), ...readerFilter(req.user) }
+  const { bookings, meta } = await findBookings(filter, { page, limit })
+  sendSuccess(res, await toBookingRows(bookings), { meta })
+}
+
+export async function listManagedBookings(req, res) {
+  const { search, page, limit, ...filters } = req.valid.query
+  const filter = { ...buildFilter(filters), ...readerFilter(req.user) }
+  const { bookings, meta } = await findBookings(filter, { search, searchFields: ['name'], page, limit })
+  sendSuccess(res, await toBookingRows(bookings), { meta })
+}
+
+export async function listAllBookings(req, res) {
+  const { search, page, limit, ...filters } = req.valid.query
+  const { bookings, meta } = await findBookings(
+    buildFilter(filters),
+    { search, searchFields: ['name', 'email'], page, limit },
+  )
+  sendSuccess(res, await toAdminRows(bookings), { meta })
+}
+
+// The reader is part of the filter, so a booking of someone else looks like a missing one.
+export async function getBooking(req, res) {
+  const booking = await Booking.findOne({ ...readerFilter(req.user), _id: req.valid.params.id }).lean()
+  if (!booking) throw bookingNotFound()
+  sendSuccess(res, await toBookingFor(req.user.role, booking))
 }

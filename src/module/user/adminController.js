@@ -3,10 +3,15 @@ import { escapeRegex } from '../../utils/escapeRegex.js'
 import { buildMeta, getSkip } from '../../utils/pagination.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
 import { countBookingsBy } from '../booking/countBookings.js'
+import { toBookingRows } from '../booking/mapper.js'
+import { Booking } from '../booking/model.js'
+import { findRecentBookings } from '../booking/queries.js'
 import { makeManager, requireFreeCustomer } from '../manager/makeManager.js'
 import { ManagerProfile } from '../manager/model.js'
 import { toUser } from './controller.js'
 import { User } from './model.js'
+
+const RECENT_BOOKING_COUNT = 5
 
 export async function listCustomers(req, res) {
   const { search, page, limit } = req.valid.query
@@ -30,8 +35,12 @@ export async function getUser(req, res) {
   const user = await User.findById(req.valid.params.id).lean()
   if (!user) throw new AppError(404, 'NOT_FOUND', 'This user does not exist.')
 
-  // TODO S06.1 and S08.1: real bookings and payments.
-  sendSuccess(res, { ...toUser(user), bookingCount: 0, totalPaid: 0, recentBookings: [] })
+  const [bookingCount, bookings] = await Promise.all([
+    Booking.countDocuments({ customer: user._id }),
+    findRecentBookings({ customer: user._id }, RECENT_BOOKING_COUNT),
+  ])
+  // TODO S08.1: the sum of the paid payments.
+  sendSuccess(res, { ...toUser(user), bookingCount, totalPaid: 0, recentBookings: await toBookingRows(bookings) })
 }
 
 async function promoteToManager(user, { businessName, contactNumber }) {

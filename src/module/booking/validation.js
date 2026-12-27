@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { idField, textField } from '../../utils/fields.js'
-import { EVENT_TYPES } from './model.js'
+import { idField, searchField, textField } from '../../utils/fields.js'
+import { paginationFields } from '../../utils/pagination.js'
+import { BOOKING_STATUSES, EVENT_TYPES, PAYMENT_STATUSES } from './model.js'
 
 const MAX_GUESTS = 10_000
 
@@ -17,4 +18,39 @@ export const createBookingSchema = z.object({
     .min(1, 'Enter the number of guests.')
     .max(MAX_GUESTS, `Use at most ${MAX_GUESTS.toLocaleString('en-US')} guests.`),
   specialRequirements: z.string().trim().max(1000, 'Use at most 1000 characters.').default(''),
+})
+
+export const bookingParamsSchema = z.object({ id: idField })
+
+// One or more states with commas between them, such as `confirmed,preparation`.
+const statusList = z
+  .string()
+  .transform((value) => value.split(','))
+  .pipe(z.array(z.enum(BOOKING_STATUSES)))
+  .optional()
+
+const paymentFilter = z.enum([...PAYMENT_STATUSES, 'awaiting']).optional()
+const yesOrNo = z.enum(['true', 'false']).transform((value) => value === 'true').optional()
+
+export const myBookingsSchema = z.strictObject({
+  status: statusList,
+  paymentStatus: paymentFilter,
+  ...paginationFields,
+})
+
+export const managedBookingsSchema = z.strictObject({
+  status: statusList,
+  search: searchField,
+  ...paginationFields,
+})
+
+export const allBookingsSchema = z.strictObject({
+  status: statusList,
+  paymentStatus: paymentFilter,
+  managerId: idField.optional(),
+  eventDate: z.iso.date().optional(),
+  hasOpenIssue: yesOrNo,
+  isFraudulent: yesOrNo,
+  search: searchField,
+  ...paginationFields,
 })

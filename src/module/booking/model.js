@@ -3,8 +3,10 @@ import mongoose from 'mongoose'
 export const EVENT_TYPES = ['Wedding', 'Corporate', 'Birthday', 'Outdoor', 'Family', 'Other']
 export const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded']
 
+/** Accepted by the manager and not finished yet. */
+export const ACTIVE_STATUSES = ['confirmed', 'preparation', 'in_progress']
 /** Not finished yet. A booking in any other state can never change again. */
-export const OPEN_STATUSES = ['pending', 'confirmed', 'preparation', 'in_progress']
+export const OPEN_STATUSES = ['pending', ...ACTIVE_STATUSES]
 export const CLOSED_STATUSES = ['rejected', 'cancelled']
 export const BOOKING_STATUSES = [...OPEN_STATUSES, 'completed', ...CLOSED_STATUSES]
 

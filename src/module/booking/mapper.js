@@ -1,7 +1,7 @@
 import { byId } from '../../utils/byId.js'
 import { ManagerProfile } from '../manager/model.js'
 import { User } from '../user/model.js'
-import { UNPAID_STATUSES } from './model.js'
+import { ACTIVE_STATUSES, Booking, UNPAID_STATUSES } from './model.js'
 
 function toPackage({ package: id, packageSnapshot }) {
   const { name, image, categoryName } = packageSnapshot
@@ -72,12 +72,50 @@ export async function toBookingRows(bookings) {
   }))
 }
 
+/** Rows for the admin list. These fields never reach a customer or a manager. */
+export async function toAdminRows(bookings) {
+  const rows = await toBookingRows(bookings)
+  return rows.map((row, index) => ({ ...row, isFraudulent: bookings[index].isFraudulent ?? false }))
+}
+
 /** One booking with its menu and history. */
-export async function toBooking(booking) {
+async function toBooking(booking) {
   const [row] = await toBookingRows([booking])
   return {
     ...row,
     package: { ...row.package, menuItems: booking.packageSnapshot.menuItems.map(toMenuItem) },
     statusHistory: booking.statusHistory.map((entry) => toHistoryEntry(entry, booking)),
+    // TODO S08.1: the newest payment.
+    payment: null,
   }
+}
+
+function toCustomerExtras({ status, paymentStatus }) {
+  const isCompleted = status === 'completed'
+  return {
+    canCancel: status === 'pending',
+    canPay: isCompleted && UNPAID_STATUSES.includes(paymentStatus),
+    canReview: isCompleted && paymentStatus === 'paid',
+    // TODO S09.1: the review of this booking, and no second one.
+    review: null,
+  }
+}
+
+async function toManagerExtras({ status, manager, eventDate }) {
+  if (status !== 'pending') return {}
+  // Only a hint for the manager. Two events on one day are allowed.
+  const sameDay = await Booking.find({ manager, eventDate, status: { $in: ACTIVE_STATUSES } }).lean()
+  return { sameDateEvents: await toBookingRows(sameDay) }
+}
+
+function toAdminExtras({ isFraudulent, fraudNote }) {
+  return { isFraudulent: isFraudulent ?? false, fraudNote: fraudNote ?? '' }
+}
+
+const EXTRAS = { customer: toCustomerExtras, manager: toManagerExtras, admin: toAdminExtras }
+
+/** The whole booking for one reader. Buttons follow these flags, so every screen agrees. */
+export async function toBookingFor(role, booking) {
+  const [view, extras] = await Promise.all([toBooking(booking), EXTRAS[role](booking)])
+  return { ...view, ...extras }
 }

@@ -3,6 +3,9 @@ import { escapeRegex } from '../../utils/escapeRegex.js'
 import { buildMeta, getSkip } from '../../utils/pagination.js'
 import { sendSuccess } from '../../utils/sendSuccess.js'
 import { countBookingsBy } from '../booking/countBookings.js'
+import { toBookingRows } from '../booking/mapper.js'
+import { Booking, OPEN_STATUSES } from '../booking/model.js'
+import { findRecentBookings } from '../booking/queries.js'
 import { Package } from '../package/model.js'
 import { NEWEST_FIRST } from '../package/queries.js'
 import { toManagedPackages } from '../package/view.js'
@@ -11,6 +14,8 @@ import { User } from '../user/model.js'
 import { toProfile } from './controller.js'
 import { makeManager } from './makeManager.js'
 import { ManagerProfile } from './model.js'
+
+const RECENT_BOOKING_COUNT = 10
 
 function buildUserFilter({ isActive, search }) {
   const text = { $regex: escapeRegex(search), $options: 'i' }
@@ -70,14 +75,17 @@ export async function getManager(req, res) {
   ])
   if (!profile || !user) throw new AppError(404, 'NOT_FOUND', 'This manager does not exist.')
 
-  const packages = await Package.find({ manager: userId, isArchived: false }).sort(NEWEST_FIRST).lean()
-  // TODO S06.1: real bookings.
+  const [packages, bookings, openBookingCount] = await Promise.all([
+    Package.find({ manager: userId, isArchived: false }).sort(NEWEST_FIRST).lean(),
+    findRecentBookings({ manager: userId }, RECENT_BOOKING_COUNT),
+    Booking.countDocuments({ manager: userId, status: { $in: OPEN_STATUSES } }),
+  ])
   sendSuccess(res, {
     ...toProfile(profile),
     user: toUser(user),
-    openBookingCount: 0,
+    openBookingCount,
     packages: await toManagedPackages(packages),
-    recentBookings: [],
+    recentBookings: await toBookingRows(bookings),
   })
 }
 

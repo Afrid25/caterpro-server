@@ -45,6 +45,10 @@ async function toSnapshot({ name, images, category, menuItems }) {
   return { name, image: images[0], categoryName: found?.name, menuItems }
 }
 
+export function bookingNotFound() {
+  return new AppError(404, 'NOT_FOUND', 'This booking does not exist.')
+}
+
 /** Saves a request. `isNew` is false when this `requestId` was already saved, such as by a double click. */
 export async function createBooking(customerId, { packageId, ...details }) {
   const sameRequest = { customer: customerId, requestId: details.requestId }
